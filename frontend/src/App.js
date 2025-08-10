@@ -12,6 +12,9 @@ import RosterQuestions from "./RosterQuestions";
 import Email from "./Email";
 import EmailQuiz from "./EmailQuiz";
 import AskForHelp from "./AskForHelp";
+import { ProgressProvider } from "./progress/ProgressContext";
+import ProgressBar from "./components/ProgressBar";
+import { useProgress } from "./progress/ProgressContext";
 
 // Modal component for name input
 function NameModal({ open, onSubmit }) {
@@ -48,43 +51,92 @@ function NameModal({ open, onSubmit }) {
   );
 }
 
+// Map each lesson to a stable id and total steps
+const LESSON_META = {
+  roster: { title: "Reading a Roster", emoji: "🗓️", to: "/lessons/roster", total: 5 },
+  email:  { title: "Writing an Email",  emoji: "✉️",  to: "/lessons/email",  total: 5 },
+  help:   { title: "Asking for Help",   emoji: "🙋",  to: "/lessons/ask-for-help", total: 4 },
+};
+
 function Lessons() {
   const navigate = useNavigate();
+  const { percentFor } = useProgress();
 
   const lessons = [
-    {
-      title: "Reading a Roster",
-      emoji: "🗓️",
-      onClick: () => navigate("/lessons/roster"),
-    },
-    {
-      title: "Writing an Email",
-      emoji: "✉️",
-      onClick: () => navigate("/lessons/email"),
-    },
-    {
-      title: "Asking for Help",
-      emoji: "🙋",
-      onClick: () => navigate("/lessons/ask-for-help"),
-    },
-  ];
+  {
+    id: "roster",
+    title: "Reading a Roster",
+    emoji: "🗓️",
+    path: "/lessons/roster",
+  },
+  {
+    id: "email",
+    title: "Writing an Email",
+    emoji: "✉️",
+    path: "/lessons/email",
+  },
+  {
+    id: "help",
+    title: "Asking for Help",
+    emoji: "🙋",
+    path: "/lessons/ask-for-help",
+  },
+];
 
+
+  // return (
+  //   <div className="min-h-screen p-8 bg-gradient-to-br from-white to-blue-50">
+  //     <h2 className="text-3xl font-bold text-blue-800 mb-6 text-center">Lessons</h2>
+  //     <div className="flex flex-col gap-4 items-center">
+
+  //       {lessons.map((lesson, index) => (
+  //         <button
+  //           key={index}
+  //           onClick={lesson.onClick}
+  //           className="w-full max-w-xl flex items-center justify-start px-6 py-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-lg rounded-2xl shadow-md transition-transform transform hover:scale-105"
+  //         >
+  //           <span className="text-2xl mr-4">{lesson.emoji}</span>
+  //           {lesson.title}
+  //         </button>
+  //       ))}
+  //     </div>
+  //     {/* Back to Home button */}
+  //     <div className="flex justify-center mt-10">
+  //       <button
+  //         onClick={() => navigate("/")}
+  //         className="px-6 py-3 bg-gray-500 hover:bg-gray-600 text-white font-medium rounded-xl shadow transition duration-200"
+  //       >
+  //         🔙 Back to Home
+  //       </button>
+  //     </div>
+  //   </div>
+  // );
   return (
     <div className="min-h-screen p-8 bg-gradient-to-br from-white to-blue-50">
       <h2 className="text-3xl font-bold text-blue-800 mb-6 text-center">Lessons</h2>
       <div className="flex flex-col gap-4 items-center">
-        {lessons.map((lesson, index) => (
-          <button
-            key={index}
-            onClick={lesson.onClick}
-            className="w-full max-w-xl flex items-center justify-start px-6 py-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-lg rounded-2xl shadow-md transition-transform transform hover:scale-105"
-          >
-            <span className="text-2xl mr-4">{lesson.emoji}</span>
-            {lesson.title}
-          </button>
-        ))}
+        {lessons.map((lesson) => {
+  const pct = percentFor(lesson.id);
+  return (
+    <button
+      key={lesson.id}
+      onClick={() => navigate(lesson.path)}
+      className="w-full max-w-xl text-left px-6 py-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-lg rounded-2xl shadow-md transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+    >
+      <div className="flex items-center gap-3 mb-3">
+        <span className="text-2xl" aria-hidden>{lesson.emoji}</span>
+        <span>{lesson.title}</span>
       </div>
-      {/* Back to Home button */}
+
+      <div className="bg-white rounded-xl p-3">
+        <ProgressBar value={pct} />
+      </div>
+    </button>
+  );
+})}
+
+      </div>
+
       <div className="flex justify-center mt-10">
         <button
           onClick={() => navigate("/")}
@@ -95,6 +147,7 @@ function Lessons() {
       </div>
     </div>
   );
+
 }
 
 function FloatingEmojis() {
@@ -181,6 +234,7 @@ export default function App() {
   return (
     <>
       <NameModal open={showNameModal} onSubmit={handleNameSubmit} />
+      <ProgressProvider>
       <Router>
         <Routes>
           <Route path="/" element={<Home userName={userName} />} />
@@ -193,6 +247,7 @@ export default function App() {
           <Route path="/lessons/ask-for-help" element={<AskForHelp />} />
         </Routes>
       </Router>
+      </ProgressProvider>
     </>
   );
 }
